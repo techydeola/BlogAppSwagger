@@ -1,6 +1,10 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Blog = require('../model/blog');
+const fs = require('fs');
+const path = require('path');
+const mime = require('mime-types');
+const upload = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
@@ -12,14 +16,15 @@ const router = express.Router();
  *            Blog:
  *                type: object
  *                properties:
- *                    _id:
- *                        type: string
  *                    title: 
  *                        type: string
  *                    snippet:
  *                        type: string
  *                    content:
  *                        type: string
+ *                    image:
+ *                        type: string
+ *                        format: binary
  */
 
 /**
@@ -108,7 +113,7 @@ router.get("/:id", async (req, res) => {
  *        requestBody:
  *            required: true
  *            content:
- *                application/json:
+ *                multipart/form-data:
  *                    schema:
  *                        $ref: "#components/schemas/Blog"
  *        responses:
@@ -117,14 +122,18 @@ router.get("/:id", async (req, res) => {
  *              500:
  *                description: Title already exist
  */
-router.post("/create-blog", async (req, res) => {
+router.post("/create-blog", upload.single('image'), async (req, res) => {
+  const { title, snippet, content } = req.body;
+  const image = {
+      data: fs.readFileSync(path.join(__dirname + '/../uploads/' + req.file.filename)),
+      contentType: mime.lookup(req.file.filename)
+    }
   try {
-    const { title, snippet, content } = req.body;
-    const blog = new Blog({title, snippet, content});
+    const blog = new Blog({title, snippet, content, image});
+    console.log(blog);
     await blog.save();
     res.status(201).json({
-      message: "Blog created successfully",
-      blog
+      message: "Blog created successfully"
 });
 ;
   }
